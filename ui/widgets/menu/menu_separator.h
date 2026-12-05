@@ -22,14 +22,13 @@ public:
 	Separator(
 		not_null<Menu*> parent,
 		const style::Menu &st,
-		const style::MenuSeparator &separator,
-		not_null<QAction*> action);
+		const style::MenuSeparator &separator);
 
 	QAccessible::Role accessibilityRole() override {
 		return QAccessible::Role::Separator;
 	}
 
-	not_null<QAction*> action() const override;
+	bool isSeparator() const override;
 	bool isEnabled() const override;
 
 protected:
@@ -40,7 +39,6 @@ private:
 	const style::margins &_padding;
 	const style::color &_bg;
 	const int _height;
-	const not_null<QAction*> _action;
 
 };
 
