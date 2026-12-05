@@ -10,6 +10,16 @@ namespace ExtrasUiSettings {
 
 inline constexpr int kMaxAvatarCorners = 23;
 
+enum class IconPack {
+	Default = 0,
+	Solar = 1,
+	Remix = 2,
+};
+
+// 样式初始化前读取一次，切换后在下次启动应用。
+void setIconPack(IconPack value);
+[[nodiscard]] IconPack iconPack();
+
 void setMonoFont(QString newFont);
 QString getMonoFont();
 

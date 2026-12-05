@@ -16,6 +16,20 @@ bool materialSwitches;
 int avatarCorners = kMaxAvatarCorners;
 QString (*dialogTitleResolver)() = nullptr;
 
+namespace {
+
+IconPack CurrentIconPack = IconPack::Default;
+
+} // namespace
+
+void setIconPack(IconPack value) {
+	CurrentIconPack = value;
+}
+
+IconPack iconPack() {
+	return CurrentIconPack;
+}
+
 void setMonoFont(QString newFont) {
 	monoFont = std::move(newFont);
 }

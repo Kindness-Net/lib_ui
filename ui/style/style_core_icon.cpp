@@ -11,6 +11,7 @@
 #include "ui/painter.h"
 #include "ui/style/style_widget_color.h"
 #include "base/basic_types.h"
+#include "extras/extras_ui_settings.h"
 
 #include <QtCore/QCache>
 #include <QtCore/QMutex>
@@ -234,6 +235,19 @@ base::flat_set<IconData*> iconData;
 }
 
 } // namespace
+
+const IconMask *SelectIconPackMask(
+		const IconMask *original,
+		const IconMask *solar,
+		const IconMask *remix) {
+	using Pack = ExtrasUiSettings::IconPack;
+	switch (ExtrasUiSettings::iconPack()) {
+	case Pack::Default: return original;
+	case Pack::Solar: return solar ? solar : original;
+	case Pack::Remix: return remix ? remix : original;
+	}
+	Unexpected("Invalid icon pack.");
+}
 
 MonoIcon::MonoIcon(const MonoIcon &other, const style::palette &palette)
 : _mask(other._mask)

@@ -48,6 +48,11 @@ private:
 
 };
 
+[[nodiscard]] const IconMask *SelectIconPackMask(
+	const IconMask *original,
+	const IconMask *solar,
+	const IconMask *remix);
+
 class MonoIcon {
 public:
 	MonoIcon() = default;
