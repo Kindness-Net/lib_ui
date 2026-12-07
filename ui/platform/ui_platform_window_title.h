@@ -7,10 +7,13 @@
 #pragma once
 
 #include "ui/rp_widget.h"
+#include "ui/style/style_core_types.h"
 #include "base/object_ptr.h"
 
 #include <QtCore/QRect>
 #include <QtCore/QPoint>
+
+class QPainter;
 
 namespace style {
 struct WindowTitle;
@@ -246,6 +249,14 @@ struct SeparateTitleControls {
 	RpWidget wrap;
 	TitleControls controls;
 };
+
+[[nodiscard]] style::color ResolveTitleBackground(
+	const style::WindowTitle &st,
+	bool active);
+void PaintTitleBottomDivider(
+	QPainter &p,
+	QRect rect,
+	const style::WindowTitle &st);
 
 [[nodiscard]] auto SetupSeparateTitleControls(
 	not_null<RpWindow*> window,
