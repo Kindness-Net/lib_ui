@@ -141,11 +141,12 @@ void TitleWidget::setResizeEnabled(bool enabled) {
 void TitleWidget::paintEvent(QPaintEvent *e) {
 	// 材质生效时透出系统背景，关闭或不可用时沿用标题栏底色。
 	if (!window()->property("ExtrasWindowMaterialActive").toBool()) {
-		QPainter(this).fillRect(
+		auto p = QPainter(this);
+		const auto st = _controls.st();
+		p.fillRect(
 			e->rect(),
-			ResolveTitleBackground(
-				*_controls.st(),
-				window()->isActiveWindow()));
+			ResolveTitleBackground(*st, window()->isActiveWindow()));
+		PaintTitleBottomDivider(p, rect(), *st);
 	}
 }
 

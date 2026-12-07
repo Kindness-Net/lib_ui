@@ -464,11 +464,12 @@ void DefaultTitleWidget::setResizeEnabled(bool enabled) {
 
 void DefaultTitleWidget::paintEvent(QPaintEvent *e) {
 	if (!window()->property("ExtrasWindowMaterialActive").toBool()) {
-		QPainter(this).fillRect(
+		auto p = QPainter(this);
+		const auto st = _controls.st();
+		p.fillRect(
 			e->rect(),
-			ResolveTitleBackground(
-				*_controls.st(),
-				window()->isActiveWindow()));
+			ResolveTitleBackground(*st, window()->isActiveWindow()));
+		PaintTitleBottomDivider(p, rect(), *st);
 	}
 }
 
@@ -518,6 +519,25 @@ style::color ResolveTitleBackground(
 		return st::windowBg;
 	}
 	return active ? st.bgActive : st.bg;
+}
+
+void PaintTitleBottomDivider(
+		QPainter &p,
+		QRect rect,
+		const style::WindowTitle &st) {
+	// 默认标题栏底部绘制与栏间竖线同色的分界线，避免下方竖线顶部悬空。
+	if (st.bg.get() != st::titleBg.get()
+		|| st.bgActive.get() != st::titleBgActive.get()
+		|| st.shadow
+		|| rect.height() < st::lineWidth) {
+		return;
+	}
+	p.fillRect(
+		rect.x(),
+		rect.y() + rect.height() - st::lineWidth,
+		rect.width(),
+		st::lineWidth,
+		WindowShellBackground());
 }
 
 SeparateTitleControls::SeparateTitleControls(

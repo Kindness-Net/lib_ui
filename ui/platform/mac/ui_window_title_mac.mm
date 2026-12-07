@@ -125,6 +125,7 @@ void TitleWidget::paintEvent(QPaintEvent *e) {
 	const auto active = isActiveWindow();
 	if (!window()->property("ExtrasWindowMaterialActive").toBool()) {
 		p.fillRect(rect(), ResolveTitleBackground(*_st, active));
+		PaintTitleBottomDivider(p, rect(), *_st);
 	}
 
 	p.setPen(active ? _st->fgActive : _st->fg);

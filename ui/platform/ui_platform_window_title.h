@@ -13,6 +13,8 @@
 #include <QtCore/QRect>
 #include <QtCore/QPoint>
 
+class QPainter;
+
 namespace style {
 struct WindowTitle;
 } // namespace style
@@ -251,6 +253,10 @@ struct SeparateTitleControls {
 [[nodiscard]] style::color ResolveTitleBackground(
 	const style::WindowTitle &st,
 	bool active);
+void PaintTitleBottomDivider(
+	QPainter &p,
+	QRect rect,
+	const style::WindowTitle &st);
 
 [[nodiscard]] auto SetupSeparateTitleControls(
 	not_null<RpWindow*> window,
