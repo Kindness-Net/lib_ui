@@ -9,6 +9,12 @@
 namespace ExtrasUiSettings {
 
 inline constexpr int kMaxAvatarCorners = 23;
+inline constexpr int kMinMessageFontSize = 11;
+inline constexpr int kDefaultMessageFontSize = 13;
+inline constexpr int kMaxMessageFontSize = 24;
+
+void setMessageFontSize(int size);
+[[nodiscard]] int getMessageFontSize(int baseSize, int scale);
 
 void setMonoFont(QString newFont);
 QString getMonoFont();

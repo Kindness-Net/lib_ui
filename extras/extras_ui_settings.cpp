@@ -6,15 +6,28 @@
 // Copyright @Radolyn, 2026
 #include "extras_ui_settings.h"
 
+#include "ui/style/style_core_scale.h"
+
 #include <utility>
 
 namespace ExtrasUiSettings {
 
 QString monoFont;
+int messageFontSize = kDefaultMessageFontSize;
 double wideMultiplier = 1.0;
 bool materialSwitches;
 int avatarCorners = kMaxAvatarCorners;
 QString (*dialogTitleResolver)() = nullptr;
+
+void setMessageFontSize(int size) {
+	messageFontSize = size;
+}
+
+int getMessageFontSize(int baseSize, int scale) {
+	return style::ConvertScale(
+		baseSize + messageFontSize - kDefaultMessageFontSize,
+		scale);
+}
 
 void setMonoFont(QString newFont) {
 	monoFont = std::move(newFont);
