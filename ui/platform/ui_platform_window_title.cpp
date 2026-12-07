@@ -18,6 +18,7 @@
 #include "ui/integration.h"
 #include "base/platform/base_platform_info.h"
 
+#include <QtCore/QVariant>
 #include <QtGui/QPainter>
 #include <QtGui/QtEvents>
 #include <QtGui/QWindow>
@@ -432,6 +433,7 @@ DefaultTitleWidget::DefaultTitleWidget(not_null<RpWidget*> parent)
 , _controls(this, st::defaultWindowTitle)
 , _shadow(this, st::titleShadow) {
 	setAttribute(Qt::WA_OpaquePaintEvent);
+	_shadow->setVisible(_controls.st()->shadow);
 }
 
 not_null<const style::WindowTitle*> DefaultTitleWidget::st() const {
@@ -452,6 +454,7 @@ void DefaultTitleWidget::setText(const QString &text) {
 
 void DefaultTitleWidget::setStyle(const style::WindowTitle &st) {
 	_controls.setStyle(st);
+	_shadow->setVisible(st.shadow);
 	update();
 }
 
@@ -460,10 +463,13 @@ void DefaultTitleWidget::setResizeEnabled(bool enabled) {
 }
 
 void DefaultTitleWidget::paintEvent(QPaintEvent *e) {
-	const auto active = window()->isActiveWindow();
-	QPainter(this).fillRect(
-		e->rect(),
-		active ? _controls.st()->bgActive : _controls.st()->bg);
+	if (!window()->property("ExtrasWindowMaterialActive").toBool()) {
+		QPainter(this).fillRect(
+			e->rect(),
+			ResolveTitleBackground(
+				*_controls.st(),
+				window()->isActiveWindow()));
+	}
 }
 
 void DefaultTitleWidget::resizeEvent(QResizeEvent *e) {
@@ -501,6 +507,17 @@ void DefaultTitleWidget::mouseDoubleClickEvent(QMouseEvent *e) {
 	} else {
 		window()->setWindowState(state | Qt::WindowMaximized);
 	}
+}
+
+style::color ResolveTitleBackground(
+		const style::WindowTitle &st,
+		bool active) {
+	// 默认标题栏与下方内容共用 windowBg，独立样式沿用自身背景。
+	if (st.bg.get() == st::titleBg.get()
+		&& st.bgActive.get() == st::titleBgActive.get()) {
+		return st::windowBg;
+	}
+	return active ? st.bgActive : st.bg;
 }
 
 SeparateTitleControls::SeparateTitleControls(

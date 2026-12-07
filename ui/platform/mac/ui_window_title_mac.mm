@@ -54,6 +54,7 @@ void TitleWidget::setText(const QString &text) {
 
 void TitleWidget::setStyle(const style::WindowTitle &st) {
 	_st = &st;
+	_shadow->setVisible(_st->shadow);
 	update();
 }
 
@@ -79,6 +80,7 @@ not_null<RpWidget*> TitleWidget::window() const {
 
 void TitleWidget::init(int height) {
 	setAttribute(Qt::WA_OpaquePaintEvent);
+	_shadow->setVisible(_st->shadow);
 
 	window()->widthValue(
 	) | rpl::on_next([=](int width) {
@@ -122,7 +124,7 @@ void TitleWidget::paintEvent(QPaintEvent *e) {
 
 	const auto active = isActiveWindow();
 	if (!window()->property("ExtrasWindowMaterialActive").toBool()) {
-		p.fillRect(rect(), active ? _st->bgActive : _st->bg);
+		p.fillRect(rect(), ResolveTitleBackground(*_st, active));
 	}
 
 	p.setPen(active ? _st->fgActive : _st->fg);

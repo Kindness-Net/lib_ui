@@ -9,6 +9,7 @@
 #include "ui/inactive_press.h"
 #include "ui/gl/gl_detection.h"
 #include "ui/platform/win/ui_window_title_win.h"
+#include "ui/platform/ui_platform_window_title.h"
 #include "ui/platform/win/ui_windows_direct_manipulation.h"
 #include "ui/platform/ui_platform_utility.h"
 #include "ui/widgets/rp_window.h"
@@ -1051,7 +1052,7 @@ void WindowHelper::updateWindowFrameColors(bool active) {
 	if (!_handle || !::Platform::IsWindows11OrGreater()) {
 		return;
 	}
-	const auto bg = WindowShellBackground();
+	const auto bg = ResolveTitleBackground(*_title->st(), active)->c;
 	COLORREF bgRef = window()->property("ExtrasWindowMaterialActive").toBool()
 		? COLORREF(0xFFFFFFFF)
 		: RGB(bg.red(), bg.green(), bg.blue());

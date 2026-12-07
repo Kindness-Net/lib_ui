@@ -7,6 +7,7 @@
 #pragma once
 
 #include "ui/rp_widget.h"
+#include "ui/style/style_core_types.h"
 #include "base/object_ptr.h"
 
 #include <QtCore/QRect>
@@ -246,6 +247,10 @@ struct SeparateTitleControls {
 	RpWidget wrap;
 	TitleControls controls;
 };
+
+[[nodiscard]] style::color ResolveTitleBackground(
+	const style::WindowTitle &st,
+	bool active);
 
 [[nodiscard]] auto SetupSeparateTitleControls(
 	not_null<RpWindow*> window,

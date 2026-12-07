@@ -637,13 +637,14 @@ int DefaultWindowHelper::manualRoundingRadius() const {
 }
 
 void DefaultWindowHelper::paintBorders(QPainter &p) {
-	const auto titleBackground = window()->isActiveWindow()
-		? _title->st()->bgActive
-		: _title->st()->bg;
+	const auto active = window()->isActiveWindow();
+	const auto titleBackground = ResolveTitleBackground(
+		*_title->st(),
+		active);
 
-	const auto defaultTitleBackground = window()->isActiveWindow()
-		? st::defaultWindowTitle.bgActive
-		: st::defaultWindowTitle.bg;
+	const auto defaultTitleBackground = ResolveTitleBackground(
+		st::defaultWindowTitle,
+		active);
 
 	const auto borderColor = QBrush(titleBackground).isOpaque()
 		? titleBackground
