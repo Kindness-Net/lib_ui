@@ -373,7 +373,7 @@ void LayerStackWidget::BackgroundWidget::setLayerBoxes(
 }
 
 void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	_inPaintEvent = true;
 	auto guard = gsl::finally([this] {
@@ -460,7 +460,8 @@ void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
 		const auto extend = ShadowExtend(
 			SpecialLayerShadow(),
 			ShadowSides(_specialLayerCacheBox, rect()));
-		p.drawPixmapLeft(
+		Ui::DrawPixmapLeft(
+			p,
 			specialLayerBox.topLeft() - QPoint(extend.left(), extend.top()),
 			width(),
 			_specialLayerCache);
@@ -485,7 +486,8 @@ void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
 		const auto extend = ShadowExtend(
 			LayerShadow(),
 			ShadowSides(_layerCacheBox, rect()));
-		p.drawPixmapLeft(
+		Ui::DrawPixmapLeft(
+			p,
 			layerBox.topLeft() - QPoint(extend.left(), extend.top()),
 			width(),
 			_layerCache);
@@ -511,7 +513,12 @@ void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
 		auto shownWidth = mainMenuRight + MainMenuShadowExtend();
 		auto sourceWidth = shownWidth * style::DevicePixelRatio();
 		auto sourceRect = style::rtlrect(_mainMenuCache.width() - sourceWidth, 0, sourceWidth, _mainMenuCache.height(), _mainMenuCache.width());
-		p.drawPixmapLeft(0, 0, shownWidth, height(), width(), _mainMenuCache, sourceRect);
+		Ui::DrawPixmapLeft(
+			p,
+			QRect(0, 0, shownWidth, height()),
+			width(),
+			_mainMenuCache,
+			sourceRect);
 	}
 	if (!_repaintIssued && !_a_shown.animating()) {
 		_repaintIssued = true;

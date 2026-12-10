@@ -268,7 +268,7 @@ QRect BoxLayerWidget::loadingRect() const {
 }
 
 void BoxLayerWidget::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	const auto clip = e->rect();
 	const auto radius = cornerRadius();
@@ -304,13 +304,14 @@ void BoxLayerWidget::paintEvent(QPaintEvent *e) {
 	}
 }
 
-void BoxLayerWidget::paintAdditionalTitle(Painter &p) {
+void BoxLayerWidget::paintAdditionalTitle(QPainter &p) {
 	const auto left = _titleLeft
 		+ (_title ? _title->width() + st::boxTitleAdditionalSkip : 0);
 	const auto available = std::max(0, width() - left - titleRightSkip());
 	p.setFont(st::boxTitleAdditionalFont);
 	p.setPen(st().titleAdditionalFg);
-	p.drawTextLeft(
+	Ui::DrawTextLeft(
+		p,
 		left,
 		_titleTop + st::boxTitleFont->ascent - st::boxTitleAdditionalFont->ascent,
 		width(),
