@@ -14,10 +14,7 @@
 namespace Ui {
 
 QColor WindowShellBackground() {
-	// 窗口外框按明暗主题使用固定灰色，避免随主题强调色变化。
-	return (st::windowBg->c.lightnessF() < .5)
-		? QColor(0x30, 0x30, 0x30)
-		: QColor(0xF2, 0xF2, 0xF2);
+	return st::windowBg->c;
 }
 
 QColor WindowDividerColor() {
