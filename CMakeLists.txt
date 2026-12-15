@@ -36,6 +36,7 @@ PRIVATE
     fonts/fonts.qrc
     qt_conf/win.qrc
 
+    extras/extras_font_rendering.h
     extras/extras_ui_settings.cpp
     extras/extras_ui_settings.h
 

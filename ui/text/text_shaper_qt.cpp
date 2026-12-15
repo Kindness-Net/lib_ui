@@ -9,7 +9,9 @@
 #include "ui/text/text_block.h"
 #include "ui/text/text_bidi_algorithm.h"
 #include "ui/text/text_stack_engine.h"
+#include "extras/extras_font_rendering.h"
 
+#include <QtGui/QPaintEngine>
 #include <private/qfontengine_p.h>
 
 #include <new>
@@ -282,6 +284,21 @@ void ShapedItem::draw(
 		item.underlineStyle = QTextCharFormat::NoUnderline;
 	}
 	p.drawTextItem(at, item);
+#ifdef Q_OS_WIN
+	if (entry.si->analysis.script == QChar::Script_Han
+			&& ExtrasUiSettings::fontRendering() == ExtrasUiSettings::FontRendering::Enhanced
+			&& font.weight() == QFont::Normal
+			&& p.opacity() == 1.
+			&& p.pen().brush().style() == Qt::SolidPattern
+			&& p.pen().color().alpha() == 255
+			&& p.compositionMode() == QPainter::CompositionMode_SourceOver
+			&& p.paintEngine()->type() == QPaintEngine::Raster) {
+		// 同位叠画使覆盖率 a 变为 a + 0.32a(1 - a)，不改变字形位置。
+		p.setOpacity(0.32);
+		p.drawTextItem(at, item);
+		p.setOpacity(1.);
+	}
+#endif // Q_OS_WIN
 }
 
 bool ShapedItem::invisibleAt(int offset) const {
