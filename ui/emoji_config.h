@@ -25,7 +25,7 @@ namespace internal {
 
 } // namespace internal
 
-void Init();
+void Init(bool useTouchbar = true);
 void Clear();
 
 void ClearIrrelevantCache();
