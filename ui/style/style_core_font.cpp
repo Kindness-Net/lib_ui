@@ -332,17 +332,7 @@ struct Metrics {
 	auto font = QFont(QFont().family());
 #ifdef Q_OS_WIN
 	// 点阵字体会认领任意码点并画成黑块，回退时只用轮廓字体。
-	using ExtrasUiSettings::FontRendering;
-	const auto rendering = ExtrasUiSettings::fontRendering();
-	font.setStyleStrategy((rendering == FontRendering::Default)
-		? QFont::ForceOutline
-		: QFont::StyleStrategy(QFont::ForceOutline | QFont::NoSubpixelAntialias));
-	if (rendering == FontRendering::Unhinted) {
-		font.setHintingPreference(QFont::PreferNoHinting);
-	} else if (rendering == FontRendering::Vertical
-			|| rendering == FontRendering::Enhanced) {
-		font.setHintingPreference(QFont::PreferVerticalHinting);
-	}
+	ExtrasUiSettings::applyFontRendering(font, ExtrasUiSettings::fontRendering());
 #endif // Q_OS_WIN
 
 	const auto monospace = (flags & FontFlag::Monospace) != 0;

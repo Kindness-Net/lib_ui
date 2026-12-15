@@ -6,11 +6,22 @@
 // Copyright @Radolyn, 2026
 #include "extras_ui_settings.h"
 
+#include "extras_font_rendering.h"
 #include "ui/style/style_core_scale.h"
 
 #include <utility>
 
 namespace ExtrasUiSettings {
+
+#ifdef Q_OS_WIN
+base::options::option<QString> OptionFontRendering({
+	.id = kOptionFontRendering,
+	.name = "Font rendering",
+	.defaultValue = QStringLiteral("default"),
+	.scope = base::options::windows,
+	.restartRequired = true,
+});
+#endif // Q_OS_WIN
 
 QString monoFont;
 int messageFontSize = kDefaultMessageFontSize;

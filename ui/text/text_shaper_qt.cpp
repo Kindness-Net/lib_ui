@@ -294,7 +294,7 @@ void ShapedItem::draw(
 			&& p.compositionMode() == QPainter::CompositionMode_SourceOver
 			&& p.paintEngine()->type() == QPaintEngine::Raster) {
 		// 同位叠画使覆盖率 a 变为 a + 0.32a(1 - a)，不改变字形位置。
-		p.setOpacity(0.32);
+		p.setOpacity(ExtrasUiSettings::kHanStrokeOpacity);
 		p.drawTextItem(at, item);
 		p.setOpacity(1.);
 	}
