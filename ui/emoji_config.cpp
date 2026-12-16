@@ -37,9 +37,6 @@ constexpr auto kSetVersion = uint32(8);
 constexpr auto kCacheVersion = uint32(10);
 constexpr auto kMaxId = uint32(1 << 8);
 
-#ifdef Q_OS_MACOS
-constexpr auto kScaleForTouchBar = 150;
-#endif
 
 enum class ConfigResult {
 	Invalid,
@@ -55,9 +52,6 @@ public:
 	explicit Instance(int size);
 
 	bool cached() const;
-#ifdef Q_OS_MACOS
-	bool generating() const;
-#endif // Q_OS_MACOS
 	void draw(QPainter &p, EmojiPtr emoji, int x, int y);
 
 private:
@@ -84,11 +78,6 @@ auto Universal = std::shared_ptr<UniversalImages>();
 auto CanClearUniversal = false;
 auto WaitingToSwitchBackToId = 0;
 auto Updates = rpl::event_stream<>();
-
-#ifdef Q_OS_MACOS
-auto TouchbarSize = -1;
-auto TouchbarInstance = std::unique_ptr<Instance>();
-#endif
 
 auto MainEmojiMap = std::map<int, QPixmap>();
 auto OtherEmojiMap = base::flat_map<int, std::map<int, QPixmap>>();
@@ -170,14 +159,14 @@ void SwitchToSetPrepared(int id, std::shared_ptr<UniversalImages> images) {
 	ApplyUniversalImages(std::move(images));
 }
 
-[[nodiscard]] ConfigResult ValidateConfig(int id) {
+[[nodiscard]] ConfigResult ValidateConfig(int id, const QString &folder) {
 	Expects(IsValidSetId(id));
 
 	if (!id) {
 		return ConfigResult::Good;
 	}
 	constexpr auto kSizeLimit = 65536;
-	auto config = QFile(internal::SetDataPath(id) + "/config.json");
+	auto config = QFile(folder + u"config.json"_q);
 	if (!config.open(QIODevice::ReadOnly) || config.size() > kSizeLimit) {
 		return ConfigResult::Invalid;
 	}
@@ -317,61 +306,71 @@ QImage LoadFromFile(int id, int size, int index) {
 	return result;
 }
 
-std::vector<QImage> LoadSprites(int id) {
-	Expects(IsValidSetId(id));
-	Expects(SpritesCount > 0);
+QString SpriteFolder(int id) {
+	return id ? internal::SetDataPath(id) + '/' : u":/gui/emoji/"_q;
+}
 
-	auto result = std::vector<QImage>();
-	const auto folder = (id != 0)
-		? internal::SetDataPath(id) + '/'
-		: QStringLiteral(":/gui/emoji/");
-	const auto base = folder + "emoji_";
-	return ranges::views::ints(
-		0,
-		SpritesCount
-	) | ranges::views::transform([&](int index) {
-		return base + QString::number(index + 1) + ".webp";
-	}) | ranges::views::transform([](const QString &path) {
-		return QImage(path, "WEBP").convertToFormat(
-			QImage::Format_ARGB32_Premultiplied);
-	}) | ranges::to_vector;
+QSize SpriteSize(int index) {
+	return QSize(
+		kImagesPerRow * kUniversalSize,
+		RowsCount(index) * kUniversalSize);
+}
+
+QImage LoadSprite(const QString &folder, int index, QSize size) {
+	auto image = QImage(
+		folder + u"emoji_"_q + QString::number(index + 1) + u".webp"_q,
+		"WEBP");
+	return (image.size() == size)
+		? std::move(image).convertToFormat(
+			QImage::Format_ARGB32_Premultiplied)
+		: QImage();
 }
 
 std::vector<QImage> LoadAndValidateSprites(int id) {
 	Expects(IsValidSetId(id));
 	Expects(SpritesCount > 0);
 
-	const auto config = ValidateConfig(id);
-	if (config != ConfigResult::Good) {
+	const auto folder = SpriteFolder(id);
+	if (ValidateConfig(id, folder) != ConfigResult::Good) {
 		return {};
 	}
-	auto result = LoadSprites(id);
-	const auto sizes = ranges::views::ints(
-		0,
-		SpritesCount
-	) | ranges::views::transform([](int index) {
-		return QSize(
-			kImagesPerRow * kUniversalSize,
-			RowsCount(index) * kUniversalSize);
-	});
-	const auto good = ranges::views::zip_with(
-		[](const QImage &data, QSize size) { return data.size() == size; },
-		result,
-		sizes);
-	if (ranges::find(good, false) != end(good)) {
-		return {};
+	auto result = std::vector<QImage>();
+	for (auto i = 0; i != SpritesCount; ++i) {
+		auto image = LoadSprite(folder, i, SpriteSize(i));
+		if (image.isNull()) {
+			return {};
+		}
+		result.push_back(std::move(image));
 	}
 	return result;
 }
 
-[[nodiscard]] bool UniversalInUse() {
-#ifdef Q_OS_MACOS
-	// WHY: UniversalImages::generate() reads Universal sprites
-	// on a background thread until TouchbarInstance is cached.
-	return TouchbarInstance && TouchbarInstance->generating();
-#else // Q_OS_MACOS
-	return false;
-#endif // Q_OS_MACOS
+void DrawFromSprite(
+		QPainter &p,
+		const QImage &original,
+		EmojiPtr emoji,
+		int size,
+		int x,
+		int y) {
+	const auto large = kUniversalSize;
+	const auto data = original.bits();
+	const auto stride = original.bytesPerLine();
+	const auto format = original.format();
+	const auto row = emoji->row();
+	const auto column = emoji->column();
+	auto single = QImage(
+		data + (row * kImagesPerRow * large + column) * large * 4,
+		large,
+		large,
+		stride,
+		format
+	).scaled(
+		size,
+		size,
+		Qt::IgnoreAspectRatio,
+		Qt::SmoothTransformation);
+	single.setDevicePixelRatio(p.device()->devicePixelRatio());
+	p.drawImage(x, y, single);
 }
 
 void ClearUniversalChecked() {
@@ -380,7 +379,7 @@ void ClearUniversalChecked() {
 	if (Universal
 		&& InstanceNormal->cached()
 		&& InstanceLarge->cached()) {
-		if (CanClearUniversal && !UniversalInUse()) {
+		if (CanClearUniversal) {
 			Universal->clear();
 		}
 		ClearIrrelevantCache();
@@ -433,26 +432,29 @@ void UniversalImages::draw(
 		int y) const {
 	Expects(emoji->sprite() < _sprites.size());
 
-	const auto large = kUniversalSize;
-	const auto &original = _sprites[emoji->sprite()];
-	const auto data = original.bits();
-	const auto stride = original.bytesPerLine();
-	const auto format = original.format();
-	const auto row = emoji->row();
-	const auto column = emoji->column();
-	auto single = QImage(
-		data + (row * kImagesPerRow * large + column) * large * 4,
-		large,
-		large,
-		stride,
-		format
-	).scaled(
-		size,
-		size,
-		Qt::IgnoreAspectRatio,
-		Qt::SmoothTransformation);
-	single.setDevicePixelRatio(p.device()->devicePixelRatio());
-	p.drawImage(x, y, single);
+	DrawFromSprite(p, _sprites[emoji->sprite()], emoji, size, x, y);
+}
+
+Fn<QImage()> SourceSpriteLoader(int index) {
+	const auto id = CurrentSetId();
+	const auto folder = SpriteFolder(id);
+	const auto size = SpriteSize(index);
+	return [=] {
+		auto image = (ValidateConfig(id, folder) == ConfigResult::Good)
+			? LoadSprite(folder, index, size)
+			: QImage();
+		return (image.isNull() && id)
+			? LoadSprite(SpriteFolder(0), index, size)
+			: image;
+	};
+}
+
+QRect SourceSpriteRect(EmojiPtr emoji) {
+	return QRect(
+		emoji->column() * kUniversalSize,
+		emoji->row() * kUniversalSize,
+		kUniversalSize,
+		kUniversalSize);
 }
 
 QImage UniversalImages::generate(int size, int index) const {
@@ -496,7 +498,7 @@ QImage UniversalImages::generate(int size, int index) const {
 	return result;
 }
 
-void Init(bool useTouchbar) {
+void Init() {
 	internal::Init();
 
 	// Pre-warm InstantReplaces trie on background thread.
@@ -513,16 +515,6 @@ void Init(bool useTouchbar) {
 
 	InstanceNormal = std::make_unique<Instance>(SizeNormal);
 	InstanceLarge = std::make_unique<Instance>(SizeLarge);
-
-#ifdef Q_OS_MACOS
-	if (useTouchbar && style::Scale() != kScaleForTouchBar) {
-		TouchbarSize = int(style::ConvertScale(18 * 4 / 3.,
-			kScaleForTouchBar * style::DevicePixelRatio()));
-		TouchbarInstance = std::make_unique<Instance>(TouchbarSize);
-	} else {
-		TouchbarSize = SizeLarge;
-	}
-#endif
 }
 
 void Clear() {
@@ -531,9 +523,6 @@ void Clear() {
 
 	InstanceNormal = nullptr;
 	InstanceLarge = nullptr;
-#ifdef Q_OS_MACOS
-	TouchbarInstance = nullptr;
-#endif
 }
 
 void ClearIrrelevantCache() {
@@ -633,12 +622,6 @@ int GetSizeLarge() {
 
 	return SizeLarge;
 }
-
-#ifdef Q_OS_MACOS
-int GetSizeTouchbar() {
-	return TouchbarSize;
-}
-#endif
 
 One::One(
 	const QString &id,
@@ -791,12 +774,6 @@ const QPixmap &SinglePixmap(EmojiPtr emoji, int fontHeight) {
 }
 
 void Draw(QPainter &p, EmojiPtr emoji, int size, int x, int y) {
-#ifdef Q_OS_MACOS
-	if (TouchbarInstance && size == TouchbarSize) {
-		TouchbarInstance->draw(p, emoji, x, y);
-		return;
-	}
-#endif
 	if (size == SizeNormal) {
 		InstanceNormal->draw(p, emoji, x, y);
 	} else if (size == SizeLarge) {
@@ -821,13 +798,6 @@ bool Instance::cached() const {
 	return (Universal->id() == _id) && (_sprites.size() == SpritesCount);
 }
 
-#ifdef Q_OS_MACOS
-bool Instance::generating() const {
-	// WHY: the guard lives until the on_main() callback ends,
-	// and in the last one cached() is already true.
-	return !cached() && _generating.alive();
-}
-#endif // Q_OS_MACOS
 
 void Instance::draw(QPainter &p, EmojiPtr emoji, int x, int y) {
 	if (_unsupported) {
