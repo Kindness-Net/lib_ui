@@ -525,6 +525,7 @@ void WindowHelper::init() {
 
 	window()->winIdValue() | rpl::on_next([=](WId winId) {
 		_handle = reinterpret_cast<HWND>(winId);
+		_cloaked = false;
 
 		if (_handle) {
 			_dpi = GetDpiForWindowSupported()
@@ -1078,8 +1079,30 @@ void WindowHelper::updateCloaking() {
 	}
 	// 全屏窗口首次显示也要等首轮绘制，不能提前取消遮蔽。
 	const auto enabled = _cloakedForPlacement || window()->isHidden();
+	const auto wasCloaked = std::exchange(_cloaked, enabled);
 	const auto flag = BOOL(enabled ? TRUE : FALSE);
 	DwmSetWindowAttribute(_handle, DWMWA_CLOAK, &flag, sizeof(flag));
+	if (wasCloaked && !enabled && _isFullScreen) {
+		refreshFullScreenTaskbar();
+	}
+}
+
+void WindowHelper::refreshFullScreenTaskbar() {
+	if (!_handle
+		|| !IsWindowVisible(_handle)
+		|| GetForegroundWindow() != _handle
+		|| GetProp(_handle, L"NonRudeHWND")) {
+		return;
+	}
+	// 遮蔽期间进入全屏会被系统任务栏忽略，取消遮蔽后重新触发可见性通知。
+	constexpr auto kHideFlags = UINT(SWP_HIDEWINDOW
+		| SWP_NOACTIVATE
+		| SWP_NOMOVE
+		| SWP_NOREPOSITION
+		| SWP_NOSIZE
+		| SWP_NOZORDER);
+	SetWindowPos(_handle, nullptr, 0, 0, 0, 0, kHideFlags);
+	ShowWindow(_handle, SW_SHOW);
 }
 
 void WindowHelper::enableCloakingForHidden() {

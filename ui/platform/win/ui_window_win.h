@@ -57,6 +57,7 @@ private:
 	void updateMargins();
 	void updateCloaking();
 	void enableCloakingForHidden();
+	void refreshFullScreenTaskbar();
 	[[nodiscard]] std::optional<bool> cloakForPlacement();
 	void updateWindowFrameColors();
 	void updateWindowFrameColors(bool active);
@@ -99,6 +100,7 @@ private:
 	bool _isFullScreen = false;
 	bool _isMaximizedAndTranslucent = false;
 	bool _cloakedForPlacement = false;
+	bool _cloaked = false;
 
 };
 
